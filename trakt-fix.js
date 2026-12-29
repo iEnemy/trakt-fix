@@ -27,7 +27,26 @@
       function (e) { return Promise.resolve(fn()).then(function () { throw e; }); }
     );
   });
-  var s = document.createElement('script');
-  s.src = 'https://lampame.github.io/main/TraktTV/TraktTV.js';
-  document.head.appendChild(s);
+  def(Array.prototype, 'flat', function (depth) {
+    var d = depth === undefined ? 1 : depth;
+    return this.reduce(function (a, v) {
+      return a.concat(Array.isArray(v) && d > 0 ? v.flat(d - 1) : [v]);
+    }, []);
+  });
+  def(Array.prototype, 'flatMap', function (fn, ctx) { return this.map(fn, ctx).flat(1); });
+
+  // Load the KZuev fork and make the Client Secret optional
+  var x = new XMLHttpRequest();
+  x.open('GET', 'https://kzuev.github.io/Lampa-Trakt/trakttv.js');
+  x.onload = function () {
+    if (x.status !== 200) return console.error('trakt-fix: download failed ' + x.status);
+    var code = x.responseText
+      .split('!getClientId() || !getClientSecret()').join('!getClientId()')
+      .split('client_secret: getClientSecret()').join('client_secret: getClientSecret() || undefined');
+    var s = document.createElement('script');
+    s.textContent = code;
+    document.head.appendChild(s);
+  };
+  x.onerror = function () { console.error('trakt-fix: download failed'); };
+  x.send();
 })();
